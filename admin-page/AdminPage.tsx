@@ -30,6 +30,13 @@ export type AdminTab = "manage-packages" | "add-package" | "enquiries" | "manage
 export default function AdminPage() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!user || user.role !== "admin") {
+      logout();
+      navigate("/login", { replace: true });
+    }
+  }, [user, logout, navigate]);
   
   const [activeTab, setActiveTab] = useState<AdminTab>("manage-packages");
   const [isEditing, setIsEditing] = useState(false);
@@ -112,6 +119,10 @@ export default function AdminPage() {
     logout();
     navigate("/login");
   };
+
+  if (!user || user.role !== "admin") {
+    return null;
+  }
 
   return (
     <AdminLayout

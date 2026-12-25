@@ -14,7 +14,6 @@ interface AuthContextType {
   token: string | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<User>;
-  register: (name: string, email: string, password: string, role?: string) => Promise<void>;
   logout: () => void;
   isAuthenticated: boolean;
 }
@@ -31,8 +30,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const storedUser = localStorage.getItem('auth_user');
     
     if (storedToken && storedUser) {
-      setToken(storedToken);
-      setUser(JSON.parse(storedUser));
+      const parsedUser = JSON.parse(storedUser);
+      if (parsedUser?.role === 'admin') {
+        setToken(storedToken);
+        setUser(parsedUser);
+      } else {
+        localStorage.removeItem('auth_token');
+        localStorage.removeItem('auth_user');
+      }
     }
     setLoading(false);
   }, []);
@@ -52,6 +57,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       const { token, user } = data;
+      if (user?.role !== 'admin') {
+        throw new Error('Access denied. Admin privileges required.');
+      }
       setToken(token);
       setUser(user);
       localStorage.setItem('auth_token', token);
@@ -60,40 +68,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return user;
     } catch (error: any) {
       toast.error(error.message);
-      throw error;
-    }
-  };
-
-  const register = async (name: string, email: string, password: string, role: string = 'user') => {
-    try {
-      const response = await fetch(API_ENDPOINTS.auth.register, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password, role }),
-      });
-
-      // Special handling for 503 Service Unavailable (DB Disconnected)
-      if (response.status === 503) {
-        const data = await response.json();
-        const errorMessage = data.error || data.message || 'Database connection error';
-        toast.error(`Service Unavailable: ${errorMessage}`, {
-          duration: 6000, // Show longer for critical errors
-        });
-        throw new Error(errorMessage);
-      }
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Registration failed');
-      }
-
-      toast.success('Registration successful! Please login.');
-    } catch (error: any) {
-      // Don't show redundant toast if already shown for 503
-      if (error.message !== 'Database connection error') {
-        toast.error(error.message);
-      }
       throw error;
     }
   };
@@ -111,10 +85,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       user, 
       token, 
       loading, 
-      login, 
-      register, 
+      login,
       logout,
-      isAuthenticated: !!token 
+      isAuthenticated: !!token && user?.role === 'admin'
     }}>
       {children}
     </AuthContext.Provider>

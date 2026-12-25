@@ -3,10 +3,11 @@ const router = express.Router();
 const mongoose = require('mongoose');
 const Package = require('../models/Package');
 const Place = require('../models/Place');
+const { authMiddleware, adminMiddleware } = require('../middleware/authMiddleware');
 
 // @desc Seed database with professional data
 // @route POST /api/seed
-router.post('/', async (req, res) => {
+router.post('/', authMiddleware, adminMiddleware, async (req, res) => {
     try {
         console.log('🕒 [SEED] Starting database seeding...');
 

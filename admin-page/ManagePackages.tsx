@@ -61,6 +61,9 @@ export default function ManagePackages({
     try {
       const res = await fetch(`${API_ENDPOINTS.packages}/${id}`, {
         method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("auth_token") || ""}`
+        }
       });
 
       if (res.ok) {
