@@ -4,6 +4,7 @@ import { ChevronRight, Download, MapPin, Calendar, ArrowLeft } from "lucide-reac
 import { Button } from "@/components/ui/button";
 import ScrollReveal from "@/components/ScrollReveal";
 import ImageGallery from "@/components/ImageGallery";
+import { SeoHead } from "@/components/SeoHead";
 import { CONTACT } from "@/config/contact";
 import { API_ENDPOINTS } from "@/config/api";
 import jsPDF from "jspdf";
@@ -422,6 +423,16 @@ export default function PlaceCategory() {
 
   return (
     <main className="pt-20 min-h-screen bg-background">
+      <SeoHead
+        title={place ? `${place.name} | Muhurta Yatra` : `${currentTitle} | Muhurta Yatra`}
+        description={
+          place?.desc
+            ? place.desc.slice(0, 155)
+            : `Explore ${currentTitle} destinations across Maharashtra and India with Muhurta Yatra.`
+        }
+        path={`/places/${category || "forts"}`}
+        image={place?.img}
+      />
       {/* Breadcrumb */}
       <div className="container-wide px-4 sm:px-6 lg:px-8 py-4">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">

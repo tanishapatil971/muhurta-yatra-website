@@ -59,9 +59,9 @@ export default function Plan() {
         onSubmit={handleSubmit}
         className="bg-card text-card-foreground border border-border p-8 rounded-xl shadow-sm w-full max-w-md"
       >
-        <h1 className="text-2xl font-bold mb-6 text-center">
+        <h2 className="text-2xl font-bold mb-6 text-center">
           Plan Your Yatra
-        </h1>
+        </h2>
 
         <input
           type="text"

@@ -20,7 +20,6 @@ export default function ManagePackages({
   setActiveTab,
   onEdit,
 }: ManagePackagesProps) {
-  console.log("TRACING: Rendering ManagePackages");
   const [searchTerm, setSearchTerm] = useState("");
 
   const filteredPackages = (packages || []).filter(pkg => 

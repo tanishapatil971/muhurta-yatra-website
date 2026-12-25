@@ -13,6 +13,7 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import ScrollReveal from "@/components/ScrollReveal";
 import ImageGallery from "@/components/ImageGallery";
+import { SeoHead } from "@/components/SeoHead";
 import { CONTACT } from "@/config/contact";
 import { API_ENDPOINTS } from "@/config/api";
 import {
@@ -152,7 +153,6 @@ export default function Index() {
     }
     setIsSubmitting(true);
     try {
-      console.log("API URL:", import.meta.env.VITE_API_URL);
       const response = await fetch(API_ENDPOINTS.enquiries, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -176,6 +176,26 @@ export default function Index() {
 
   return (
     <main>
+      <SeoHead
+        title="Muhurta Yatra | Handcrafted Journeys Across India"
+        description="Handcrafted journeys across India – fort treks, hill stations, beaches, and spiritual yatras curated by Muhurta Yatra."
+        path="/"
+        structuredData={{
+          "@context": "https://schema.org",
+          "@type": "TravelAgency",
+          name: "Muhurta Yatra",
+          url: "https://www.muhurtayatra.com",
+          email: CONTACT.businessEmail,
+          telephone: `+91${CONTACT.phone.replace(/\s+/g, "")}`,
+          address: {
+            "@type": "PostalAddress",
+            addressLocality: "Mumbai",
+            addressRegion: "Maharashtra",
+            addressCountry: "IN",
+          },
+          sameAs: [CONTACT.instagramUrl],
+        }}
+      />
       <section className="relative h-screen min-h-[600px] overflow-hidden" aria-label="Hero slideshow">
         {heroSlides.map((slide, i) => (
           <div

@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ImageGallery from "@/components/ImageGallery";
+import { SeoHead } from "@/components/SeoHead";
 import { API_ENDPOINTS } from "@/config/api";
 import { useAuth } from "@/context/AuthContext";
 import { toast } from "sonner";
@@ -163,6 +164,43 @@ export default function TourDetail() {
 
   return (
     <main className="pt-24 md:pt-28 pb-28 md:pb-20 bg-background">
+      <SeoHead
+        title={`${tour.destination} | Muhurta Yatra`}
+        description={
+          tour.description
+            ? tour.description.slice(0, 155)
+            : `Explore ${tour.destination} with Muhurta Yatra.`
+        }
+        path={`/tours/${tour.slug || tour._id}`}
+        image={galleryImages[0]}
+        noIndex={tour.status !== "Active"}
+        structuredData={
+          tour.status === "Active"
+            ? {
+                "@context": "https://schema.org",
+                "@type": "TouristTrip",
+                name: tour.destination,
+                description: tour.description || undefined,
+                image: galleryImages[0] || undefined,
+                url: `https://www.muhurtayatra.com/tours/${tour.slug || tour._id}`,
+                provider: {
+                  "@type": "TravelAgency",
+                  name: "Muhurta Yatra",
+                  url: "https://www.muhurtayatra.com",
+                },
+                ...(tour.price > 0
+                  ? {
+                      offers: {
+                        "@type": "Offer",
+                        price: tour.price,
+                        priceCurrency: "INR",
+                      },
+                    }
+                  : {}),
+              }
+            : undefined
+        }
+      />
       <div className="container-wide px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto">
         {/* Top Navigation & Share */}
         <div className="flex items-center justify-between gap-4 mb-6">

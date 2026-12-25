@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
-import { Phone, Mail, MapPin, Facebook, Instagram, Twitter, Youtube, ArrowUp } from "lucide-react";
+import { Phone, Mail, MapPin, Instagram, ArrowUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import logo from "@/assets/logo.png";
+import logo from "@/assets/logo.jpg";
 import { CONTACT } from "@/config/contact";
 
 export default function Footer() {
@@ -33,19 +33,23 @@ export default function Footer() {
         <div className="container-wide grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
           {/* Brand */}
           <div>
-            <div className="flex items-center gap-2 mb-4">
-              <img src={logo} alt="Muhurta Yatra" className="h-10 w-10" loading="lazy" />
+            <div className="flex items-center gap-2.5 mb-4">
+              <img src={logo} alt="Muhurta Yatra logo" className="h-10 w-10 rounded-full object-cover" loading="lazy" />
               <span className="font-heading text-xl font-bold">Muhurta Yatra</span>
             </div>
             <p className="text-slate-400 dark:text-muted-foreground text-sm leading-relaxed">
-              Handcrafted journeys across India – spiritual tours, honeymoon packages & cultural experiences.
+              Handcrafted journeys across India – spiritual tours, honeymoon packages &amp; cultural experiences.
             </p>
             <div className="flex gap-3 mt-4">
-              {[Facebook, Instagram, Twitter, Youtube].map((Icon, i) => (
-                <a key={i} href="#" className="p-2 rounded-full bg-white/5 hover:bg-primary transition-colors" aria-label="Social link">
-                  <Icon className="h-4 w-4" />
-                </a>
-              ))}
+              <a
+                href={CONTACT.instagramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="p-2 rounded-full bg-white/5 hover:bg-primary transition-colors"
+                aria-label="Muhurta Yatra on Instagram"
+              >
+                <Instagram className="h-4 w-4" />
+              </a>
             </div>
           </div>
 
@@ -101,7 +105,9 @@ export default function Footer() {
               </li>
               <li className="flex items-center gap-2 text-slate-400">
                 <Mail className="h-4 w-4 shrink-0 text-primary" />
-                <a href="mailto:info@muhurtayatra.com" className="hover:text-primary transition-colors">info@muhurtayatra.com</a>
+                <a href={`mailto:${CONTACT.businessEmail}`} className="hover:text-primary transition-colors">
+                  {CONTACT.businessEmail}
+                </a>
               </li>
             </ul>
           </div>

@@ -2,14 +2,23 @@
   "version": 2,
   "buildCommand": "npm run build",
   "outputDirectory": "landing-page/dist",
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "landing-page/dist/index.html"
+    }
+  },
   "rewrites": [
     {
       "source": "/api/(.*)",
       "destination": "/api/index.js"
     },
     {
-      "source": "/((?!api/).*)",
-      "destination": "/index.html"
+      "source": "/sitemap.xml",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/((?!api/|assets/|robots\\.txt|.*\\..*).*)",
+      "destination": "/api/index.js"
     }
   ]
 }
