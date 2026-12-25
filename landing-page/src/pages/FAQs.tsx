@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { SeoHead } from "@/components/SeoHead";
 import { Search, ChevronDown } from "lucide-react";
 import ScrollReveal from "@/components/ScrollReveal";
 import heroSinhagad from "@/assets/hero-sinhagad.jpg";
@@ -59,6 +60,11 @@ export default function FAQs() {
 
   return (
     <main>
+      <SeoHead
+        title="Frequently Asked Questions | Muhurta Yatra"
+        description="Answers to common questions about booking, customization, group trips, and traveling with Muhurta Yatra."
+        path="/faqs"
+      />
       {/* Hero */}
       <section className="relative h-[40vh] min-h-[300px] overflow-hidden">
         <img src={heroSinhagad} alt="FAQs" className="w-full h-full object-cover" />

@@ -1,4 +1,4 @@
-import React, { ReactNode } from "react";
+import React, { ReactNode, Suspense, lazy } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -6,32 +6,33 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
-
+import ProtectedRoute from "./components/ProtectedRoute";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-
 import Index from "./pages/Index";
-import About from "./pages/About";
-import Plan from "./pages/Plan";
-import Places from "./pages/Places";
-import PlaceCategory from "./pages/PlaceCategory";
-import FAQs from "./pages/FAQs";
-import Login from "./pages/Login";
-import ForgotPassword from "./pages/ForgotPassword";
-import ResetPassword from "./pages/ResetPassword";
-import TourDetail from "./pages/TourDetail";
-import NotFound from "./pages/NotFound";
-import AdminPage from "../../admin-page/AdminPage";
+
+// Code-split secondary & admin routes by page
+const About = lazy(() => import("./pages/About"));
+const Plan = lazy(() => import("./pages/Plan"));
+const Places = lazy(() => import("./pages/Places"));
+const PlaceCategory = lazy(() => import("./pages/PlaceCategory"));
+const TourDetail = lazy(() => import("./pages/TourDetail"));
+const FAQs = lazy(() => import("./pages/FAQs"));
+const Login = lazy(() => import("./pages/Login"));
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
+const CancellationPolicy = lazy(() => import("./pages/CancellationPolicy"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+const AdminPage = lazy(() => import("../../admin-page/AdminPage"));
 
 const queryClient = new QueryClient();
 
-// 🚨 Simplified Error Boundary for Debugging
 function GlobalErrorBoundary({ children }: { children: ReactNode }) {
   const [error, setError] = React.useState<null | Error>(null);
 
   React.useEffect(() => {
     const errorHandler = (event: ErrorEvent) => {
-      console.error("💥 TRACING CRASH:", event.error);
       setError(event.error);
     };
     window.addEventListener("error", errorHandler);
@@ -40,34 +41,19 @@ function GlobalErrorBoundary({ children }: { children: ReactNode }) {
 
   if (error) {
     return (
-      <div style={{
-        padding: "40px",
-        backgroundColor: "#fff5f5",
-        color: "#c53030",
-        minHeight: "100vh",
-        fontFamily: "system-ui, sans-serif"
-      }}>
-        <h1 style={{ fontSize: "2rem", marginBottom: "1rem" }}>Runtime Error Detected</h1>
-        <div style={{
-          backgroundColor: "#fff",
-          padding: "20px",
-          borderRadius: "8px",
-          border: "2px solid #feb2b2",
-          boxShadow: "0 4px 6px rgba(0,0,0,0.1)"
-        }}>
-          <pre style={{ whiteSpace: "pre-wrap", wordBreak: "break-all", fontSize: "0.9rem" }}>
-            {error.stack || error.message}
-          </pre>
+      <div className="min-h-screen flex items-center justify-center bg-background p-6 text-center">
+        <div className="max-w-md space-y-4">
+          <h1 className="font-heading text-2xl font-bold text-foreground">Something went wrong</h1>
+          <p className="text-sm text-muted-foreground">
+            Please reload the page to continue.
+          </p>
+          <button
+            onClick={() => window.location.reload()}
+            className="px-5 py-2.5 bg-primary text-primary-foreground rounded-xl font-semibold text-sm"
+          >
+            Reload Page
+          </button>
         </div>
-        <p style={{ marginTop: "1rem", color: "#4a5568" }}>
-          The app crashed during render. See the error above or the console for details.
-        </p>
-        <button
-          onClick={() => window.location.reload()}
-          style={{ padding: "10px 20px", background: "#c53030", color: "white", border: "none", borderRadius: "6px", cursor: "pointer", fontWeight: "bold" }}
-        >
-          Reload App
-        </button>
       </div>
     );
   }
@@ -83,12 +69,16 @@ function ScrollToTop() {
   return null;
 }
 
-import ProtectedRoute from "./components/ProtectedRoute";
+function PageLoader() {
+  return (
+    <div className="min-h-[60vh] flex items-center justify-center">
+      <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+    </div>
+  );
+}
 
 function AppContent() {
   const location = useLocation();
-  console.log("TRACING: Rendering AppContent for path:", location?.pathname);
-
   const path = location?.pathname || "/";
   const hideLayout = path.startsWith("/admin");
 
@@ -96,22 +86,26 @@ function AppContent() {
     <>
       {!hideLayout && <Navbar />}
 
-      <Routes>
-        <Route path="/" element={<Index />} />
-        <Route path="/about" element={<About />} />
-        <Route path="/plan" element={<Plan />} />
-        <Route path="/places" element={<Places />} />
-        <Route path="/places/:category" element={<PlaceCategory />} />
-        <Route path="/tours/:slug" element={<TourDetail />} />
-        <Route path="/faqs" element={<FAQs />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route path="/reset-password" element={<ResetPassword />} />
+      <Suspense fallback={<PageLoader />}>
+        <Routes>
+          <Route path="/" element={<Index />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/plan" element={<Plan />} />
+          <Route path="/places" element={<Places />} />
+          <Route path="/places/:category" element={<PlaceCategory />} />
+          <Route path="/tours/:slug" element={<TourDetail />} />
+          <Route path="/faqs" element={<FAQs />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+          <Route path="/cancellation-policy" element={<CancellationPolicy />} />
 
-        {/* Protected Admin Route */}
-        <Route path="/admin" element={<ProtectedRoute><AdminPage /></ProtectedRoute>} />
-        <Route path="*" element={<NotFound />} />
-      </Routes>
+          {/* Protected Admin Route */}
+          <Route path="/admin" element={<ProtectedRoute><AdminPage /></ProtectedRoute>} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Suspense>
 
       {!hideLayout && <Footer />}
     </>
@@ -119,7 +113,6 @@ function AppContent() {
 }
 
 export default function App() {
-  console.log("TRACING: App Bootstrapping");
   return (
     <GlobalErrorBoundary>
       <QueryClientProvider client={queryClient}>

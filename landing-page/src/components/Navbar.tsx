@@ -1,19 +1,10 @@
 import { useState, useEffect } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Menu, X } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
+import { Menu, X, Sun, Moon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import logo from "@/assets/logo.png";
-import { Sun, Moon, Database, ShieldAlert, CheckCircle2, MessageCircle } from "lucide-react";
+import logo from "@/assets/logo.jpg";
 import { useTheme } from "@/context/ThemeContext";
-import { API_ENDPOINTS } from "@/config/api";
-import { CONTACT } from "@/config/contact";
 
 const navLinks = [
   { label: "Home", to: "/" },
@@ -25,31 +16,8 @@ const navLinks = [
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [backendStatus, setBackendStatus] = useState<'connected' | 'reconnecting' | 'offline'>('reconnecting');
   const location = useLocation();
-  const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
-
-  // Heartbeat Check
-  useEffect(() => {
-    const checkHealth = async () => {
-      try {
-        const res = await fetch(API_ENDPOINTS.health || API_ENDPOINTS.places.replace('/places', '/health'));
-        const data = await res.json();
-        if (data.status === 'UP' && data.database === 'CONNECTED') {
-          setBackendStatus('connected');
-        } else {
-          setBackendStatus('reconnecting');
-        }
-      } catch (err) {
-        setBackendStatus('offline');
-      }
-    };
-
-    checkHealth();
-    const interval = setInterval(checkHealth, 10000);
-    return () => clearInterval(interval);
-  }, []);
   
   // Hero routes logic: checks if the current path starts with specific prefixes
   const isHeroRoute = ["/", "/about", "/places", "/faqs"].some(path => location.pathname === path || location.pathname.startsWith("/places/"));
@@ -76,7 +44,7 @@ export default function Navbar() {
     >
       <div className="container-wide flex items-center justify-between h-16 md:h-20 px-4 sm:px-6 lg:px-8">
         <Link to="/" className="flex items-center gap-2 group" aria-label="Muhurta Yatra Home">
-          <img src={logo} alt="Muhurta Yatra Logo" className="h-10 w-10 md:h-12 md:w-12" loading="lazy" />
+          <img src={logo} alt="Muhurta Yatra Logo" className="h-10 w-10 md:h-12 md:w-12 rounded-full object-cover" loading="lazy" />
           <div className="flex flex-col">
             <span className={`font-heading text-2xl md:text-3xl font-bold leading-tight transition-colors duration-500 ${transparentAtTop ? "text-white" : "text-foreground"}`}>
               Muhurta Yatra

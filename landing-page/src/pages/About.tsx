@@ -4,6 +4,7 @@ import heroRaigad from "@/assets/hero-raigad.jpg";
 import prajakta from "@/assets/prajakta.jpg";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
+import { SeoHead } from "@/components/SeoHead";
 import { CONTACT } from "@/config/contact";
 
 const stats = [
@@ -39,6 +40,11 @@ const whyChooseUs = [
 export default function About() {
   return (
     <main>
+      <SeoHead
+        title="About Us | Muhurta Yatra"
+        description="Meet Prajakta Patil and learn how Muhurta Yatra crafts personalized, auspicious journeys across India."
+        path="/about"
+      />
       {/* Hero */}
       <section className="relative h-[60vh] min-h-[400px] overflow-hidden">
         <img src={heroRaigad} alt="About Muhurta Yatra" className="w-full h-full object-cover" />
@@ -189,6 +195,17 @@ export default function About() {
                     </p>
                     <p className="text-muted-foreground text-lg leading-relaxed">
                       Under her leadership, every Muhurta Yatra experience is personally curated to ensure it reflects the passion and depth of a true traveler’s heart. When she isn't scale Sahyadri forts or documenting her journeys, Prajakta is hands-on in crafting personalized 'Muhurta' windows for every traveler, ensuring every trip is as unique as the person taking it.
+                    </p>
+                    <p className="text-sm text-muted-foreground pt-2">
+                      Website designed and developed by{" "}
+                      <a
+                        href="https://www.linkedin.com/in/tanishapatil971/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-primary font-semibold underline underline-offset-4 hover:text-primary/80 transition-colors"
+                      >
+                        Tanisha Patil
+                      </a>
                     </p>
                   </div>
                 </ScrollReveal>

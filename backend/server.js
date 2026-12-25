@@ -9,6 +9,7 @@ const enquiryRoutes = require('./routes/enquiryRoutes');
 const packageRoutes = require('./routes/packageRoutes');
 const placeRoutes = require('./routes/placeRoutes');
 const uploadRoutes = require('./routes/uploadRoutes');
+const seoRoutes = require('./routes/seoRoutes');
 
 const app = express();
 module.exports = app;
@@ -43,6 +44,8 @@ app.get('/api/health', (req, res) => {
     timestamp: new Date().toISOString(),
   });
 });
+
+app.use('/', seoRoutes);
 
 if (require.main === module) {
   const PORT = process.env.PORT || 5000;

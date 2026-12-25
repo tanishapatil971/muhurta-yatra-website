@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2, ArrowLeft, MailCheck } from "lucide-react";
 import { supabase } from "@/config/supabase";
+import { SeoHead } from "@/components/SeoHead";
 
 const NEUTRAL_MESSAGE =
   "If an admin account exists for this email, a password reset link has been sent. Please check your inbox.";
@@ -45,6 +46,12 @@ export default function ForgotPassword() {
 
   return (
     <div className="min-h-[80vh] flex items-center justify-center bg-muted/50 px-4 pt-24 pb-12">
+      <SeoHead
+        title="Forgot Password | Muhurta Yatra"
+        description="Admin password recovery for Muhurta Yatra."
+        path="/forgot-password"
+        noIndex
+      />
       <div className="glass-card w-full max-w-md p-8 animate-fade-up">
         <div className="text-center mb-8">
           <div className="inline-flex items-center gap-2 bg-primary/10 text-primary text-xs font-semibold px-3 py-1.5 rounded-full mb-4 uppercase tracking-widest">

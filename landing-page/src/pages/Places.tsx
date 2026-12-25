@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import ScrollReveal from "@/components/ScrollReveal";
+import { SeoHead } from "@/components/SeoHead";
 
 import fortImg from "@/assets/sinhagad-real.jpg";
 import placesHero from "@/assets/places-hero.jpg";
@@ -41,6 +42,11 @@ const categories = [
 export default function Places() {
   return (
     <main>
+      <SeoHead
+        title="Explore Destinations | Muhurta Yatra"
+        description="Explore forts, hill stations, beaches, and pilgrim sites across Maharashtra and India with Muhurta Yatra."
+        path="/places"
+      />
       {/* Hero */}
       <section className="relative h-[50vh] min-h-[350px] overflow-hidden">
         <img 
