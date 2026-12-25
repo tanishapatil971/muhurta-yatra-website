@@ -46,7 +46,17 @@ export default function ManagePlaces({ onEdit, setActiveTab }: ManagePlacesProps
   const deletePlace = async (id: string) => {
     if (!confirm("Are you sure you want to delete this place?")) return;
     try {
-      await fetch(`${API_ENDPOINTS.places}/${id}`, { method: 'DELETE' });
+      const res = await fetch(`${API_ENDPOINTS.places}/${id}`, {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("auth_token") || ""}`
+        }
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        alert(`Error: ${data.message || "Failed to delete place"}`);
+        return;
+      }
       fetchPlaces();
     } catch (err) {
       console.error(err);

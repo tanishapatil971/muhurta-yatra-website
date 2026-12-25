@@ -4,6 +4,7 @@ import heroRaigad from "@/assets/hero-raigad.jpg";
 import prajakta from "@/assets/prajakta.jpg";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
+import { CONTACT } from "@/config/contact";
 
 const stats = [
   { value: "500+", label: "Happy Travelers", icon: Users },
@@ -212,7 +213,13 @@ export default function About() {
                   <Link to="/places">Explore Places</Link>
                 </Button>
                 <Button variant="heroOutline" size="lg" asChild>
-                  <Link to="/booking">Book a Call</Link>
+                  <a
+                    href={`https://wa.me/91${CONTACT.phone.replace(/\s+/g, "")}?text=${encodeURIComponent(CONTACT.whatsappMessage)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Book on WhatsApp
+                  </a>
                 </Button>
               </div>
             </ScrollReveal>

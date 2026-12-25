@@ -203,24 +203,12 @@ export default function Index() {
 
             <Button
               type="button"
-              variant="outline"
-              size="lg"
-              className="rounded-xl border-white bg-white text-slate-900 font-bold hover:bg-white/90 transition-all shadow-md px-8"
-              onClick={() => {
-                navigate('/booking');
-              }}
-            >
-              Book Now
-            </Button>
-
-            <Button
-              type="button"
               variant="hero"
               size="lg"
-              className="rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold shadow-md px-8 border-none"
+              className="rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold shadow-md px-8 border-none flex items-center gap-2"
               onClick={() => handleWhatsApp()}
             >
-              Chat on WhatsApp
+              <MessageCircle className="w-4 h-4" /> Book on WhatsApp
             </Button>
           </div>
           {/* Slide indicators */}
@@ -403,26 +391,13 @@ export default function Index() {
                           type="button"
                           variant="hero"
                           size="lg"
-                          className="flex-1 rounded-2xl group shadow-lg shadow-primary/20 flex items-center justify-center gap-2"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            navigate('/booking', { state: { selectedPackage: pkg } });
-                          }}
-                        >
-                          Book Now
-                        </Button>
-
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="lg"
-                          className="flex-1 rounded-2xl group border-[#25D366] text-[#25D366] hover:bg-[#25D366] hover:text-white transition-all flex items-center justify-center gap-2"
+                          className="w-full rounded-2xl bg-[#25D366] hover:bg-[#20bd5a] text-white border-none shadow-lg shadow-[#25D366]/20 flex items-center justify-center gap-2"
                           onClick={(e) => {
                             e.preventDefault();
                             handleWhatsApp(pkg);
                           }}
                         >
-                          <MessageCircle className="w-4 h-4" /> WhatsApp
+                          <MessageCircle className="w-4 h-4" /> Book on WhatsApp
                         </Button>
                       </div>
                     </div>

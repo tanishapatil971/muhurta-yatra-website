@@ -52,7 +52,7 @@ export default function Navbar() {
   }, []);
   
   // Hero routes logic: checks if the current path starts with specific prefixes
-  const isHeroRoute = ["/", "/about", "/places", "/faqs", "/booking"].some(path => location.pathname === path || location.pathname.startsWith("/places/"));
+  const isHeroRoute = ["/", "/about", "/places", "/faqs"].some(path => location.pathname === path || location.pathname.startsWith("/places/"));
   
   const transparentAtTop = isHeroRoute && !scrolled && !mobileOpen;
 
@@ -120,15 +120,6 @@ export default function Navbar() {
         >
           {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
         </Button>
-
-          <Button
-            variant="hero"
-            size="lg"
-            className="ml-2"
-            onClick={() => navigate("/login")}
-          >
-            Login
-          </Button>
         </div>
 
         {/* Mobile toggle */}
@@ -181,9 +172,6 @@ export default function Navbar() {
                       <Sun className="h-4 w-4" /> Light Mode
                     </>
                   )}
-                </Button>
-                <Button variant="hero" className="w-full mt-2" onClick={() => { navigate("/login"); setMobileOpen(false); }}>
-                  Login
                 </Button>
               </div>
             </div>

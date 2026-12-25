@@ -17,16 +17,8 @@ import Places from "./pages/Places";
 import PlaceCategory from "./pages/PlaceCategory";
 import FAQs from "./pages/FAQs";
 import Login from "./pages/Login";
-import Signup from "./pages/Signup";
 import NotFound from "./pages/NotFound";
 import AdminPage from "../../admin-page/AdminPage";
-import BookingPage from "./pages/BookingPage";
-
-// USER PAGES
-import Dashboard from "./user/Dashboard";
-import MyTrips from "./user/MyTrips";
-import Explore from "./user/Explore";
-import Personalized from "./user/Personalized";
 
 const queryClient = new QueryClient();
 
@@ -95,12 +87,7 @@ function AppContent() {
   console.log("TRACING: Rendering AppContent for path:", location?.pathname);
 
   const path = location?.pathname || "/";
-  const hideLayout =
-    path.startsWith("/admin") ||
-    path.startsWith("/dashboard") ||
-    path.startsWith("/my-trips") ||
-    path.startsWith("/explore") ||
-    path.startsWith("/personalized");
+  const hideLayout = path.startsWith("/admin");
 
   return (
     <>
@@ -114,15 +101,8 @@ function AppContent() {
         <Route path="/places/:category" element={<PlaceCategory />} />
         <Route path="/faqs" element={<FAQs />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/signup" element={<Signup />} />
 
-        {/* Protected Routes */}
-        <Route path="/booking" element={<ProtectedRoute><BookingPage /></ProtectedRoute>} />
-        <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-        <Route path="/my-trips" element={<ProtectedRoute><MyTrips /></ProtectedRoute>} />
-        <Route path="/explore" element={<ProtectedRoute><Explore /></ProtectedRoute>} />
-        <Route path="/personalized" element={<ProtectedRoute><Personalized /></ProtectedRoute>} />
-
+        {/* Protected Admin Route */}
         <Route path="/admin" element={<ProtectedRoute><AdminPage /></ProtectedRoute>} />
         <Route path="*" element={<NotFound />} />
       </Routes>

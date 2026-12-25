@@ -132,7 +132,10 @@ export default function AddPlace({
 
       const res = await fetch(url, {
         method: method,
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${localStorage.getItem("auth_token") || ""}`
+        },
         body: JSON.stringify({
           ...formData,
           pricePerPerson: Number(formData.pricePerPerson) || 0,
