@@ -17,6 +17,8 @@ import Places from "./pages/Places";
 import PlaceCategory from "./pages/PlaceCategory";
 import FAQs from "./pages/FAQs";
 import Login from "./pages/Login";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 import NotFound from "./pages/NotFound";
 import AdminPage from "../../admin-page/AdminPage";
 
@@ -101,6 +103,8 @@ function AppContent() {
         <Route path="/places/:category" element={<PlaceCategory />} />
         <Route path="/faqs" element={<FAQs />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
 
         {/* Protected Admin Route */}
         <Route path="/admin" element={<ProtectedRoute><AdminPage /></ProtectedRoute>} />
