@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const Package = require('../models/Package');
+const { prepareCreatePhotos, applyUpdatePhotos } = require('../utils/photoHelper');
 
 // Dummy data for fallback if MongoDB is not connected
 const DUMMY_PACKAGES = [
@@ -83,7 +84,17 @@ exports.getPackages = async (req, res) => {
 // @desc Create a new package
 exports.createPackage = async (req, res) => {
   try {
-    const newPackage = new Package(req.body);
+    const { photos, primary, error } = prepareCreatePhotos(req.body, 'image');
+    if (error) {
+      return res.status(400).json({ message: error });
+    }
+
+    const newPackage = new Package({
+      ...req.body,
+      image: primary,
+      images: photos,
+      photosLocked: true,
+    });
     const savedPackage = await newPackage.save();
     res.status(201).json(savedPackage);
   } catch (error) {
@@ -101,22 +112,16 @@ exports.updatePackage = async (req, res) => {
       });
     }
 
+    const existing = await Package.findById(req.params.id);
+    if (!existing) return res.status(404).json({ message: 'Package not found' });
+
     const updateData = { ...req.body };
-    const { removeImage } = updateData;
-    delete updateData.removeImage; // Remove the custom flag from the pure data payload
-
-    // 1. Strictly ignore empty image fields to preserve existing image
-    if (!updateData.image || updateData.image === "") {
-      delete updateData.image;
+    const { photoSet, error } = applyUpdatePhotos(existing, req.body, updateData, 'image');
+    if (error) {
+      return res.status(400).json({ message: error });
     }
 
-    // 2. Build the MongoDB update operation using $set
-    const dbUpdate = { $set: updateData };
-
-    // 3. Explicitly handle 'removeImage = true'
-    if (removeImage === true) {
-      dbUpdate.$set.image = ""; // Or $unset, but the model uses default: '' so we set to empty string
-    }
+    const dbUpdate = { $set: { ...updateData, ...photoSet } };
 
     const updatedPackage = await Package.findByIdAndUpdate(
       req.params.id, 
@@ -124,7 +129,6 @@ exports.updatePackage = async (req, res) => {
       { new: true, runValidators: true } // Ensures new partial document is returned safely
     );
     
-    if (!updatedPackage) return res.status(404).json({ message: 'Package not found' });
     res.json(updatedPackage);
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });

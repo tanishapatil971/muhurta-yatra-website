@@ -1,8 +1,9 @@
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
-import { ChevronRight, Download, MapPin, Calendar, ArrowLeft } from "lucide-react";
+import { ChevronRight, Download, MapPin, Calendar, ArrowLeft, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ScrollReveal from "@/components/ScrollReveal";
+import ImageGallery from "@/components/ImageGallery";
 import { CONTACT } from "@/config/contact";
 import { API_ENDPOINTS } from "@/config/api";
 import jsPDF from "jspdf";
@@ -14,6 +15,7 @@ interface PlaceInfo {
   categoryKey: string;
   name: string;
   img: string;
+  images?: string[];
   desc: string;
   highlights: string[];
   bestTime: string;
@@ -35,10 +37,11 @@ export default function PlaceCategory() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   
-  const contactHref = `tel:${CONTACT.phone.replace(/\s+/g, "")}`;
-  const GOOGLE_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSdQs-hd8H-DUNVtJM1MgNN8uOabqQWtcdb5_c6NcxLk7zqU0Q/viewform?usp=publish-editor"; // 👈 Replace with your actual Google Form URL
-
-  const [showBookingModal, setShowBookingModal] = useState(false);
+  const handleWhatsAppBook = (placeName: string) => {
+    const phoneNumber = `91${CONTACT.phone.replace(/\s+/g, "")}`;
+    const message = `Hi Muhurta Yatra, I'm interested in visiting ${placeName}. Can you share more details?`;
+    window.open(`https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`, "_blank");
+  };
 
   const fetchCategoryPlaces = async () => {
     setLoading(true);
@@ -462,18 +465,13 @@ export default function PlaceCategory() {
           {!loading && place && (
             <div className="flex-1 min-w-0">
               <ScrollReveal key={selected}>
-                {/* Hero image */}
-                <div className="rounded-2xl overflow-hidden aspect-[16/9] mb-8">
-                  <img 
-                    src={place.img} 
-                    alt={place.name} 
-                    className="w-full h-full object-cover" 
-                    loading="lazy"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?q=80&w=1200&auto=format&fit=crop";
-                    }}
-                  />
-                </div>
+                {/* Hero image gallery */}
+                <ImageGallery
+                  images={[...(place.images || []), place.img].filter(Boolean)}
+                  alt={place.name}
+                  aspectClassName="aspect-[16/9] rounded-2xl"
+                  className="mb-8"
+                />
 
                 <h1 className="font-heading text-3xl md:text-4xl font-bold text-foreground mb-4">{place.name}</h1>
 
@@ -533,57 +531,40 @@ export default function PlaceCategory() {
                 </Button>
 
                 {/* Book CTA */}
-                <div className="bg-primary/5 border border-primary/20 rounded-2xl p-6 text-center">
+                <div className="bg-primary/5 border border-primary/20 rounded-2xl p-6 text-center mb-16 md:mb-0">
                   <h3 className="font-heading text-xl font-semibold text-foreground mb-2">Want to visit {place.name}?</h3>
                   <p className="text-muted-foreground text-sm mb-4">Let us plan the perfect trip for you.</p>
-                  <Button variant="hero" size="lg" onClick={() => setShowBookingModal(true)}>
-                    Book This Trip
+                  <Button
+                    variant="hero"
+                    size="lg"
+                    className="bg-[#25D366] hover:bg-[#20bd5a] text-white border-none inline-flex items-center gap-2"
+                    onClick={() => handleWhatsAppBook(place.name)}
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    Book on WhatsApp
                   </Button>
                 </div>
-                
-                {/* Booking Confirmation Modal */}
-                {showBookingModal && (
-                  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
-                    <div className="bg-background rounded-2xl shadow-xl max-w-md w-full p-8 text-center border border-border">
-                      <div className="text-4xl mb-3">🧳</div>
-                      <h2 className="font-heading text-2xl font-bold text-foreground mb-2">Ready for the Trip?</h2>
-                      <p className="text-muted-foreground text-sm mb-4">
-                        You're about to be redirected to our booking confirmation form for{" "}
-                        <span className="font-semibold text-foreground">{place.name}</span>.
-                      </p>
-                
-                      {/* Disclaimer */}
-                      <div className="bg-primary/5 border border-primary/20 rounded-xl p-3 mb-6 text-xs text-muted-foreground text-left">
-                        ⚠️ <strong>Disclaimer:</strong> Submitting the form is not a final booking.
-                        Our team will contact you within 24 hours to confirm availability, pricing,
-                        and trip details before any payment is collected.
-                      </div>
-                
-                      <div className="flex flex-col sm:flex-row gap-3 justify-center">
-                        <Button
-                          variant="outline"
-                          onClick={() => setShowBookingModal(false)}
-                        >
-                          Cancel
-                        </Button>
-                        <Button
-                          variant="hero"
-                          onClick={() => {
-                            setShowBookingModal(false);
-                            window.open(GOOGLE_FORM_URL, "_blank");
-                          }}
-                        >
-                          Proceed to Form →
-                        </Button>
-                      </div>
-                    </div>
-                  </div>
-                )}
               </ScrollReveal>
             </div>
           )}
         </div>
       </div>
+
+      {/* Easy-to-reach sticky WhatsApp bar on mobile */}
+      {!loading && place && (
+        <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-background/95 backdrop-blur-md border-t border-border p-3 shadow-lg">
+          <Button
+            type="button"
+            variant="hero"
+            size="lg"
+            className="w-full bg-[#25D366] hover:bg-[#20bd5a] text-white border-none flex items-center justify-center gap-2 rounded-xl"
+            onClick={() => handleWhatsAppBook(place.name)}
+          >
+            <MessageCircle className="w-4 h-4" />
+            Book on WhatsApp
+          </Button>
+        </div>
+      )}
     </main>
   );
 }

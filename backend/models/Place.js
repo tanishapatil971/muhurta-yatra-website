@@ -20,6 +20,18 @@ const placeSchema = new mongoose.Schema({
     type: String,
     required: true,
   },
+  images: {
+    type: [String],
+    default: [],
+    validate: {
+      validator: (arr) => !arr || arr.length <= 5,
+      message: 'A destination can have at most 5 photos.'
+    }
+  },
+  photosLocked: {
+    type: Boolean,
+    default: false
+  },
   desc: {
     type: String,
     required: true,

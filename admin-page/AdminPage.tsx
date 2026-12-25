@@ -17,6 +17,8 @@ export interface TravelPackage {
   price: number;
   maxPeople: number;
   image?: string;
+  images?: string[];
+  photosLocked?: boolean;
   duration?: string;
   description?: string;
   itinerary?: string[];

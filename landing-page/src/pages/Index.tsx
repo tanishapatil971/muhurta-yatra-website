@@ -12,6 +12,7 @@ import {
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import ScrollReveal from "@/components/ScrollReveal";
+import ImageGallery from "@/components/ImageGallery";
 import { CONTACT } from "@/config/contact";
 import { API_ENDPOINTS } from "@/config/api";
 import heroSinhagad from "@/assets/hero-sinhagad.jpg";
@@ -31,6 +32,7 @@ interface TravelPackage {
   status?: string;
   emoji?: string;
   image?: string;
+  images?: string[];
   duration?: string;
   description?: string;
   itinerary?: string[];
@@ -346,29 +348,25 @@ export default function Index() {
                   viewport={{ once: true }}
                 >
                   <div className="clean-card overflow-hidden h-full flex flex-col group transition-all duration-300">
-                    {/* Image Area */}
-                    <div className="relative h-60 overflow-hidden bg-muted">
-                      <img
-                        src={pkg.image || "/placeholder.svg"}
-                        alt={pkg.destination}
-                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src = `https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?q=80&w=1200&auto=format&fit=crop`;
-                        }}
-                      />
-
-                      {/* Floating Badges */}
-                      <div className="absolute top-4 left-4 flex flex-col gap-2">
-                        <span className="bg-background/90 backdrop-blur-sm text-primary px-3 py-1 rounded-md text-[10px] font-bold tracking-wider uppercase shadow-sm border border-border">
-                          {pkg.duration || "Best Deal"}
-                        </span>
-                        {pkg.status && (
-                          <span className="bg-primary text-white px-3 py-1 rounded-md text-[10px] font-bold tracking-wider uppercase shadow-md">
-                            {pkg.status}
+                    {/* Image Gallery Area */}
+                    <ImageGallery
+                      images={[...(pkg.images || []), pkg.image || ""].filter(Boolean)}
+                      alt={pkg.destination}
+                      aspectClassName="h-60"
+                      compact
+                      badges={
+                        <div className="absolute top-4 left-4 flex flex-col gap-2 pointer-events-none">
+                          <span className="bg-background/90 backdrop-blur-sm text-primary px-3 py-1 rounded-md text-[10px] font-bold tracking-wider uppercase shadow-sm border border-border">
+                            {pkg.duration || "Best Deal"}
                           </span>
-                        )}
-                      </div>
-                    </div>
+                          {pkg.status && (
+                            <span className="bg-primary text-white px-3 py-1 rounded-md text-[10px] font-bold tracking-wider uppercase shadow-md">
+                              {pkg.status}
+                            </span>
+                          )}
+                        </div>
+                      }
+                    />
 
                     {/* Content */}
                     <div className="p-6 flex-1 flex flex-col">
@@ -414,15 +412,15 @@ export default function Index() {
 
                         <Button
                           type="button"
-                          variant="outline"
+                          variant="hero"
                           size="lg"
-                          className="flex-1 rounded-2xl group border-[#25D366] text-[#25D366] hover:bg-[#25D366] hover:text-white transition-all flex items-center justify-center gap-2"
+                          className="flex-1 rounded-2xl bg-[#25D366] hover:bg-[#20bd5a] text-white border-none shadow-lg shadow-[#25D366]/20 flex items-center justify-center gap-2"
                           onClick={(e) => {
                             e.preventDefault();
                             handleWhatsApp(pkg);
                           }}
                         >
-                          <MessageCircle className="w-4 h-4" /> WhatsApp
+                          <MessageCircle className="w-4 h-4" /> Book on WhatsApp
                         </Button>
                       </div>
                     </div>

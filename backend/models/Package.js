@@ -18,6 +18,18 @@ const packageSchema = new mongoose.Schema({
     type: String,
     default: ''
   },
+  images: {
+    type: [String],
+    default: [],
+    validate: {
+      validator: (arr) => !arr || arr.length <= 5,
+      message: 'A package can have at most 5 photos.'
+    }
+  },
+  photosLocked: {
+    type: Boolean,
+    default: false
+  },
   duration: {
     type: String,
     default: ''

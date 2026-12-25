@@ -1,5 +1,6 @@
 const Place = require('../models/Place');
 const mongoose = require('mongoose');
+const { prepareCreatePhotos, applyUpdatePhotos } = require('../utils/photoHelper');
 
 // @desc Get all places or categorized places
 // @route GET /api/places
@@ -42,7 +43,17 @@ exports.getPlaceByIdKey = async (req, res) => {
 // @route POST /api/places
 exports.createPlace = async (req, res) => {
   try {
-    const newPlace = new Place(req.body);
+    const { photos, primary, error } = prepareCreatePhotos(req.body, 'img');
+    if (error) {
+      return res.status(400).json({ message: error });
+    }
+
+    const newPlace = new Place({
+      ...req.body,
+      img: primary,
+      images: photos,
+      photosLocked: true,
+    });
     const savedPlace = await newPlace.save();
     res.status(201).json(savedPlace);
   } catch (error) {
@@ -57,20 +68,16 @@ exports.createPlace = async (req, res) => {
 // @route PATCH /api/places/:id
 exports.updatePlace = async (req, res) => {
   try {
+    const existing = await Place.findById(req.params.id);
+    if (!existing) return res.status(404).json({ message: 'Place not found' });
+
     const updateData = { ...req.body };
-    const { removeImage } = updateData;
-    delete updateData.removeImage;
-
-    // Ignore empty image fields to preserve existing image
-    if (!updateData.img || updateData.img === "") {
-      delete updateData.img;
+    const { photoSet, error } = applyUpdatePhotos(existing, req.body, updateData, 'img');
+    if (error) {
+      return res.status(400).json({ message: error });
     }
 
-    const dbUpdate = { $set: updateData };
-
-    if (removeImage === true) {
-      dbUpdate.$set.img = "";
-    }
+    const dbUpdate = { $set: { ...updateData, ...photoSet } };
 
     const updatedPlace = await Place.findByIdAndUpdate(
       req.params.id, 
@@ -78,7 +85,6 @@ exports.updatePlace = async (req, res) => {
       { new: true, runValidators: true }
     );
     
-    if (!updatedPlace) return res.status(404).json({ message: 'Place not found' });
     res.json(updatedPlace);
   } catch (error) {
     if (error.code === 11000) {

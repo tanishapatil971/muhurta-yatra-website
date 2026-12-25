@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { API_ENDPOINTS } from "../landing-page/src/config/api";
+import PhotoUploader from "./PhotoUploader";
 
 type Place = {
   _id: string;
@@ -7,6 +8,8 @@ type Place = {
   categoryKey: string;
   name: string;
   img: string;
+  images?: string[];
+  photosLocked?: boolean;
   desc: string;
   highlights: string[];
   bestTime: string;
@@ -34,7 +37,6 @@ export default function AddPlace({
     idKey: "",
     categoryKey: "forts",
     name: "",
-    img: "",
     desc: "",
     highlights: "",
     bestTime: "",
@@ -46,19 +48,26 @@ export default function AddPlace({
     departureInfo: "",
     travelDetails: ""
   });
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [lockedCount, setLockedCount] = useState(0);
 
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
-  const [removeImage, setRemoveImage] = useState(false);
-  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     if (isEditing && editData) {
+      const existingPhotos = Array.from(
+        new Set(
+          [
+            ...(Array.isArray(editData.images) ? editData.images : []),
+            editData.img || ""
+          ].filter(Boolean)
+        )
+      );
       setFormData({
         idKey: editData.idKey || "",
         categoryKey: editData.categoryKey || "forts",
         name: editData.name || "",
-        img: editData.img || "",
         desc: editData.desc || "",
         highlights: Array.isArray(editData.highlights) ? editData.highlights.join(", ") : "",
         bestTime: editData.bestTime || "",
@@ -70,52 +79,17 @@ export default function AddPlace({
         departureInfo: editData.departureInfo || "",
         travelDetails: editData.travelDetails || ""
       });
-      setRemoveImage(false);
+      setPhotos(existingPhotos);
+      setLockedCount(existingPhotos.length);
+    } else {
+      setPhotos([]);
+      setLockedCount(0);
     }
   }, [isEditing, editData]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({ ...prev, [name]: value }));
-    if (name === "img" && value) setRemoveImage(false);
-  };
-
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setUploading(true);
-    setError("");
-
-    try {
-      const uploadForm = new FormData();
-      uploadForm.append("image", file);
-
-      const uploadUrl = API_ENDPOINTS.upload; 
-      
-      const res = await fetch(uploadUrl, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("auth_token") || ""}`
-        },
-        body: uploadForm
-      });
-
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.message || "Upload failed. Please check Cloudinary configuration.");
-      }
-      
-      const data = await res.json();
-      setFormData(prev => ({ ...prev, img: data.imageUrl }));
-      setRemoveImage(false);
-    } catch (err: any) {
-      console.error(err);
-      setError(err.message || "Failed to upload image.");
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } finally {
-      setUploading(false);
-    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -124,23 +98,39 @@ export default function AddPlace({
     setError("");
 
     try {
+      if (!isEditing && photos.length === 0) {
+        setError("Please upload at least 1 photo for the destination.");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+
       const url = isEditing && editData?._id 
         ? `${API_ENDPOINTS.places}/${editData._id}` 
         : API_ENDPOINTS.places;
       
       const method = isEditing ? "PATCH" : "POST";
+      const isPhotosLocked = Boolean(editData?.photosLocked);
+
+      const payload: Record<string, any> = {
+        ...formData,
+        pricePerPerson: Number(formData.pricePerPerson) || 0,
+        maxCapacity: Number(formData.maxCapacity) || 0,
+        highlights: formData.highlights.split(",").map(s => s.trim()).filter(Boolean),
+        itinerary: formData.itinerary.split("\n").map(s => s.trim()).filter(Boolean),
+      };
+
+      if (!isEditing || !isPhotosLocked) {
+        payload.images = photos;
+        payload.img = photos[0] || "";
+      }
 
       const res = await fetch(url, {
         method: method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...formData,
-          pricePerPerson: Number(formData.pricePerPerson) || 0,
-          maxCapacity: Number(formData.maxCapacity) || 0,
-          highlights: formData.highlights.split(",").map(s => s.trim()).filter(Boolean),
-          itinerary: formData.itinerary.split("\n").map(s => s.trim()).filter(Boolean),
-          removeImage
-        })
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${localStorage.getItem("auth_token") || ""}`
+        },
+        body: JSON.stringify(payload)
       });
 
       if (res.ok) {
@@ -204,60 +194,15 @@ export default function AddPlace({
               <option value="pilgrim">Pilgrim Sites</option>
             </select>
           </div>
-          <div className="space-y-3">
-            <label className="text-xs font-bold uppercase tracking-wider text-slate-500">Image URL</label>
-            
-            {(formData.img || (isEditing && editData?.img && !removeImage)) && (
-              <div className="relative w-full h-32 rounded-xl overflow-hidden border border-slate-200 group mt-2">
-                <img 
-                  src={formData.img || editData?.img} 
-                  alt="Place Preview" 
-                  className="w-full h-full object-cover"
-                  onError={(e) => (e.currentTarget.style.display = 'none')}
-                />
-                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-                  <button 
-                    type="button"
-                    onClick={() => {
-                      setRemoveImage(true);
-                      setFormData(prev => ({ ...prev, img: "" }));
-                    }}
-                    className="px-4 py-2 bg-rose-600 text-white text-xs font-bold uppercase tracking-wider rounded-lg shadow-lg hover:bg-rose-700 transition"
-                  >
-                    Remove Image
-                  </button>
-                </div>
-              </div>
-            )}
-
-            <div className="flex flex-col space-y-2 mt-2">
-              <input
-                type="file"
-                accept="image/*"
-                onChange={handleFileUpload}
-                disabled={uploading}
-                className="w-full px-4 py-3 bg-slate-50 border rounded-xl outline-none focus:ring-4 focus:ring-primary/10 transition-all font-medium file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-primary file:text-white hover:file:bg-primary/90 cursor-pointer"
-              />
-              
-              {uploading && (
-                <p className="text-xs text-primary font-bold animate-pulse mt-1 tracking-wider">
-                  ☁️ Uploading safely to Cloudinary...
-                </p>
-              )}
-
-              <div className="flex items-center gap-2 mt-2">
-                <span className="text-xs text-gray-400 font-medium">Or</span>
-                <input
-                  type="text"
-                  name="img"
-                  value={formData.img}
-                  onChange={handleChange}
-                  required={!isEditing && !formData.img}
-                  placeholder="paste a URL directly as a fallback"
-                  className="flex-1 px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg outline-none focus:border-gray-400 transition-all"
-                />
-              </div>
-            </div>
+          <div className="md:col-span-2">
+            <PhotoUploader
+              photos={photos}
+              onChange={setPhotos}
+              isEditing={isEditing}
+              isLocked={Boolean(editData?.photosLocked)}
+              lockedCount={lockedCount}
+              onError={setError}
+            />
           </div>
         </div>
 
