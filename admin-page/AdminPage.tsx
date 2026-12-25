@@ -12,18 +12,31 @@ import { useNavigate } from "react-router-dom";
 import { API_ENDPOINTS } from "../landing-page/src/config/api";
 
 // 🏆 Define strict types to prevent runtime errors
+export interface TourFaq {
+  question: string;
+  answer: string;
+}
+
 export interface TravelPackage {
   _id: string;
+  slug?: string;
   destination: string;
   price: number;
   maxPeople: number;
   image?: string;
+  images?: string[];
   duration?: string;
   description?: string;
   itinerary?: string[];
   status?: string;
   emoji?: string;
   transport?: string;
+  tripType?: "fixed" | "custom";
+  departureDates?: string[];
+  pickupPoint?: string;
+  inclusions?: string[];
+  exclusions?: string[];
+  faqs?: TourFaq[];
 }
 
 export type AdminTab = "manage-packages" | "add-package" | "enquiries" | "manage-places" | "add-place" | "change-password";
@@ -68,7 +81,11 @@ export default function AdminPage() {
         throw new Error("API configuration is missing.");
       }
       
-      const res = await fetch(API_ENDPOINTS.packages);
+      const res = await fetch(API_ENDPOINTS.packages, {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("auth_token") || ""}`,
+        },
+      });
       if (!res.ok) throw new Error("Failed to fetch packages from server.");
       
       const data = await res.json();

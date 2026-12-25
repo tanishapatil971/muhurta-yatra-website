@@ -9,11 +9,17 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import ScrollReveal from "@/components/ScrollReveal";
+import ImageGallery from "@/components/ImageGallery";
 import { CONTACT } from "@/config/contact";
 import { API_ENDPOINTS } from "@/config/api";
+import {
+  buildWhatsAppUrl,
+  formatDepartureDate,
+  getUpcomingDates,
+} from "@/utils/tourHelpers";
 import heroSinhagad from "@/assets/hero-sinhagad.jpg";
 import heroPawna from "@/assets/hero-pawna.jpg";
 import heroRaigad from "@/assets/hero-raigad.jpg";
@@ -24,6 +30,7 @@ import { useToast } from "@/hooks/use-toast";
 
 interface TravelPackage {
   _id: string;
+  slug?: string;
   destination: string;
   price: number;
   maxPeople: number;
@@ -31,9 +38,12 @@ interface TravelPackage {
   status?: string;
   emoji?: string;
   image?: string;
+  images?: string[];
   duration?: string;
   description?: string;
   itinerary?: string[];
+  tripType?: "fixed" | "custom";
+  departureDates?: string[];
 }
 
 const heroSlides = [
@@ -59,7 +69,6 @@ const testimonials = [
 // Removed static destinations in favor of dynamic backend packages
 
 export default function Index() {
-  const navigate = useNavigate();
   const [currentSlide, setCurrentSlide] = useState(0);
   const [testimonialIdx, setTestimonialIdx] = useState(0);
   const [name, setName] = useState("");
@@ -210,6 +219,22 @@ export default function Index() {
             >
               <MessageCircle className="w-4 h-4" /> Book on WhatsApp
             </Button>
+
+            <Button
+              type="button"
+              variant="heroOutline"
+              size="lg"
+              className="rounded-xl border-white/80 text-white hover:bg-white/15 font-bold px-8"
+              asChild
+            >
+              <a
+                href={buildWhatsAppUrl("Hi Muhurta Yatra, I'd like to plan a custom trip. Can you help me?")}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Plan a custom trip
+              </a>
+            </Button>
           </div>
           {/* Slide indicators */}
           <div className="flex gap-2 mt-12">
@@ -325,7 +350,17 @@ export default function Index() {
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-10">
-              {packages.map((pkg, i) => (
+              {packages.map((pkg, i) => {
+                const tourSlug = pkg.slug || pkg._id;
+                const pkgImages = [...(pkg.images || []), pkg.image || ""].filter(Boolean);
+                const upcomingDates = getUpcomingDates(pkg.departureDates);
+                const isFixed = pkg.tripType === "fixed";
+                const noFutureDates = isFixed && upcomingDates.length === 0;
+                const cardWaUrl = noFutureDates
+                  ? buildWhatsAppUrl(`Hi Muhurta Yatra, when is the next departure date for "${pkg.destination}"?`)
+                  : buildWhatsAppUrl(`Hi Muhurta Yatra, I'm interested in the ${pkg.destination} package${pkg.duration ? ` (${pkg.duration})` : ""}. Can you share more details?`);
+
+                return (
                 <motion.div
                   key={pkg._id}
                   initial={{ opacity: 0, y: 20 }}
@@ -334,76 +369,108 @@ export default function Index() {
                   viewport={{ once: true }}
                 >
                   <div className="clean-card overflow-hidden h-full flex flex-col group transition-all duration-300">
-                    {/* Image Area */}
-                    <div className="relative h-60 overflow-hidden bg-muted">
-                      <img
-                        src={pkg.image || "/placeholder.svg"}
-                        alt={pkg.destination}
-                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src = `https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?q=80&w=1200&auto=format&fit=crop`;
-                        }}
-                      />
-
-                      {/* Floating Badges */}
-                      <div className="absolute top-4 left-4 flex flex-col gap-2">
-                        <span className="bg-background/90 backdrop-blur-sm text-primary px-3 py-1 rounded-md text-[10px] font-bold tracking-wider uppercase shadow-sm border border-border">
-                          {pkg.duration || "Best Deal"}
-                        </span>
-                        {pkg.status && (
-                          <span className="bg-primary text-white px-3 py-1 rounded-md text-[10px] font-bold tracking-wider uppercase shadow-md">
-                            {pkg.status}
-                          </span>
-                        )}
-                      </div>
-                    </div>
+                    {/* Image Gallery Area */}
+                    <ImageGallery
+                      images={pkgImages}
+                      alt={pkg.destination}
+                      aspectClassName="h-60"
+                      compact
+                      badges={
+                        pkg.duration ? (
+                          <div className="absolute top-4 left-4 flex flex-col gap-2 pointer-events-none">
+                            <span className="bg-background/90 backdrop-blur-sm text-primary px-3 py-1 rounded-md text-[10px] font-bold tracking-wider uppercase shadow-sm border border-border">
+                              {pkg.duration}
+                            </span>
+                          </div>
+                        ) : undefined
+                      }
+                    />
 
                     {/* Content */}
                     <div className="p-6 flex-1 flex flex-col">
                       <div className="mb-4">
                         <div className="flex items-center justify-between gap-4 mb-1">
-                          <h3 className="font-heading text-xl font-bold text-foreground leading-tight">{pkg.destination}</h3>
+                          <Link
+                            to={`/tours/${tourSlug}`}
+                            className="font-heading text-xl font-bold text-foreground leading-tight hover:text-primary transition-colors"
+                          >
+                            {pkg.destination}
+                          </Link>
                         </div>
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Starting from</span>
-                          <span className="text-xl font-bold text-primary">₹{(pkg.price || 0).toLocaleString("en-IN")}</span>
-                        </div>
+                        {pkg.price > 0 && (
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider">Starting from</span>
+                            <span className="text-xl font-bold text-primary">₹{pkg.price.toLocaleString("en-IN")}</span>
+                          </div>
+                        )}
                       </div>
 
-                      <p className="text-muted-foreground text-sm line-clamp-2 leading-relaxed mb-6">
-                        {pkg.description || "Embark on an extraordinary journey with Muhurta Yatra."}
-                      </p>
+                      {pkg.description && (
+                        <p className="text-muted-foreground text-sm line-clamp-2 leading-relaxed mb-4">
+                          {pkg.description}
+                        </p>
+                      )}
+
+                      {isFixed && upcomingDates.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 mb-4">
+                          {upcomingDates.slice(0, 3).map((d) => (
+                            <span
+                              key={d}
+                              className="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-semibold"
+                            >
+                              {formatDepartureDate(d)}
+                            </span>
+                          ))}
+                        </div>
+                      )}
 
                       {/* Features Row */}
-                      <div className="grid grid-cols-2 gap-4 mb-6 pt-4 border-t border-border">
-                        <div className="flex items-center gap-2">
-                          <Compass className="w-4 h-4 text-muted-foreground" />
-                          <span className="text-xs font-bold text-foreground truncate">{pkg.transport || "Inclusive"}</span>
+                      {(pkg.transport || pkg.maxPeople > 0) && (
+                        <div className="grid grid-cols-2 gap-4 mb-6 pt-4 border-t border-border">
+                          {pkg.transport && (
+                            <div className="flex items-center gap-2">
+                              <Compass className="w-4 h-4 text-muted-foreground" />
+                              <span className="text-xs font-bold text-foreground truncate">{pkg.transport}</span>
+                            </div>
+                          )}
+                          {pkg.maxPeople > 0 && (
+                            <div className="flex items-center gap-2">
+                              <Users className="w-4 h-4 text-muted-foreground" />
+                              <span className="text-xs font-bold text-foreground truncate">{pkg.maxPeople} Guests</span>
+                            </div>
+                          )}
                         </div>
-                        <div className="flex items-center gap-2">
-                          <Users className="w-4 h-4 text-muted-foreground" />
-                          <span className="text-xs font-bold text-foreground truncate">{pkg.maxPeople || 1} Guests</span>
-                        </div>
-                      </div>
+                      )}
 
-                      <div className="flex gap-3 mt-auto">
+                      <div className="flex gap-2.5 mt-auto">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="lg"
+                          className="rounded-2xl px-4"
+                          asChild
+                        >
+                          <Link to={`/tours/${tourSlug}`}>Details</Link>
+                        </Button>
+
                         <Button
                           type="button"
                           variant="hero"
                           size="lg"
-                          className="w-full rounded-2xl bg-[#25D366] hover:bg-[#20bd5a] text-white border-none shadow-lg shadow-[#25D366]/20 flex items-center justify-center gap-2"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            handleWhatsApp(pkg);
-                          }}
+                          className="flex-1 rounded-2xl bg-[#25D366] hover:bg-[#20bd5a] text-white border-none shadow-lg shadow-[#25D366]/20 flex items-center justify-center gap-2"
+                          asChild
                         >
-                          <MessageCircle className="w-4 h-4" /> Book on WhatsApp
+                          <a href={cardWaUrl} target="_blank" rel="noopener noreferrer">
+                            <MessageCircle className="w-4 h-4" />
+                            {noFutureDates ? "Ask for next date" : "Book on WhatsApp"}
+                          </a>
                         </Button>
                       </div>
                     </div>
                   </div>
                 </motion.div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
