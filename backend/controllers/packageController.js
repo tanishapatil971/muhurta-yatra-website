@@ -1,150 +1,146 @@
-const mongoose = require('mongoose');
-const Package = require('../models/Package');
+const { supabaseAdmin } = require('../config/supabase');
 
-// Dummy data for fallback if MongoDB is not connected
-const DUMMY_PACKAGES = [
-  {
-    _id: 'dummy_1',
-    destination: 'Ujjain & Omkareshwar',
-    price: 15500,
-    maxPeople: 12,
-    image: 'https://images.unsplash.com/photo-1544015759-111fb4372986?q=80&w=2670',
-    duration: '3 Days / 2 Nights',
-    description: 'Experience the spiritual essence of Shipra river and the ancient Jyotirlingas.',
-    itinerary: ['Arrival at Ujjain', 'Omkareshwar Visit', 'Departure'],
-    emoji: '🕉️',
-    status: 'Bookable'
-  },
-  {
-    _id: 'dummy_2',
-    destination: 'Maharashtra Forts Expedition',
-    price: 8900,
-    maxPeople: 20,
-    image: 'https://images.unsplash.com/photo-1610448154563-7182962f074d?q=80&w=2670',
-    duration: '4 Days / 3 Nights',
-    description: 'A historical journey through Sinhagad, Raigad, and Lohagad.',
-    itinerary: ['Sinhagad Trek', 'Raigad Exploration', 'Lohagad History', 'Return'],
-    emoji: '🏰',
-    status: 'Active'
-  },
-  {
-    _id: 'dummy_3',
-    destination: 'Goa Coastal Retreat',
-    price: 22000,
-    maxPeople: 8,
-    image: 'https://images.unsplash.com/photo-1512341689857-198e7e2f3ca8?q=80&w=2670',
-    duration: '5 Days / 4 Nights',
-    description: 'Relax on the pristine beaches and explore the Portuguese heritage.',
-    itinerary: ['North Goa Beaches', 'South Goa Relaxation', 'Old Goa Tour', 'Departure'],
-    emoji: '🏖️',
-    status: 'Premium'
-  }
-];
+function mapPackage(row) {
+  if (!row) return null;
+  return {
+    _id: row.id,
+    id: row.id,
+    destination: row.destination,
+    price: Number(row.price) || 0,
+    maxPeople: Number(row.max_people) || 1,
+    image: row.image || '',
+    duration: row.duration || '',
+    description: row.description || '',
+    itinerary: Array.isArray(row.itinerary) ? row.itinerary : [],
+    transport: row.transport || '',
+    status: row.status || 'Active',
+    emoji: row.emoji || '✈️',
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
 
-const Place = require('../models/Place'); // Support fallback mapping
-
-// @desc Get all packages (with fallback support)
+// @desc Get all packages
 // @route GET /api/packages
 exports.getPackages = async (req, res) => {
   try {
-    // Check if MongoDB is connected (readyState 1 = connected)
-    const isDbConnected = mongoose.connection.readyState === 1;
+    const { data, error } = await supabaseAdmin
+      .from('packages')
+      .select('*')
+      .order('created_at', { ascending: false });
 
-    if (!isDbConnected) {
-      console.warn("⚠️  [DATABASE] MongoDB is not connected. API will return 503.");
-      return res.status(503).json({ message: "Database not connected" });
+    if (error) {
+      return res.status(500).json({ message: 'Unable to load travel packages.' });
     }
 
-    let packages = await Package.find().lean().sort({ createdAt: -1 });
-    
-    // Fallback logic for images only, not the data itself.
-    const places = await Place.find().lean();
-    packages = packages.map(pkg => {
-      if (!pkg.image || pkg.image === "") {
-        // Try to match place.name to package.destination
-        const matchingPlace = places.find(p => p.name.toLowerCase() === pkg.destination.toLowerCase());
-        if (matchingPlace && matchingPlace.img) {
-          pkg.image = matchingPlace.img;
-        }
-      }
-      return pkg;
-    });
-
-    console.log(`✅ [DATABASE] Fetched ${packages.length} packages from MongoDB.`);
-    res.status(200).json(packages);
-  } catch (error) {
-    console.error("❌ [ERROR] Error fetching packages:", error.message);
-    // If some database error occurs but technically connected, we still provide fallback if DB is empty/fails
-    console.warn("⚠️  [FALLBACK] Returning dummy data due to fetch error.");
-    res.status(200).json(DUMMY_PACKAGES);
+    res.status(200).json((data || []).map(mapPackage));
+  } catch (err) {
+    res.status(500).json({ message: 'Unable to load travel packages.' });
   }
 };
 
 // @desc Create a new package
+// @route POST /api/packages
 exports.createPackage = async (req, res) => {
   try {
-    const newPackage = new Package(req.body);
-    const savedPackage = await newPackage.save();
-    res.status(201).json(savedPackage);
-  } catch (error) {
-    res.status(500).json({ message: 'Error creating package', error: error.message });
+    const { destination, price, maxPeople, image, duration, description, itinerary, transport, status, emoji } = req.body;
+
+    if (!destination || String(destination).trim() === '') {
+      return res.status(400).json({ message: 'Destination is required.' });
+    }
+
+    const payload = {
+      destination: String(destination).trim(),
+      price: Number(price) || 0,
+      max_people: Number(maxPeople) || 1,
+      image: typeof image === 'string' ? image.trim() : '',
+      duration: typeof duration === 'string' ? duration.trim() : '',
+      description: typeof description === 'string' ? description.trim() : '',
+      itinerary: Array.isArray(itinerary) ? itinerary.filter(Boolean) : [],
+      transport: typeof transport === 'string' ? transport.trim() : '',
+      status: typeof status === 'string' && status.trim() ? status.trim() : 'Active',
+      emoji: typeof emoji === 'string' && emoji.trim() ? emoji.trim() : '✈️',
+    };
+
+    const { data, error } = await supabaseAdmin
+      .from('packages')
+      .insert(payload)
+      .select()
+      .single();
+
+    if (error) {
+      return res.status(500).json({ message: 'Unable to create package.' });
+    }
+
+    res.status(201).json(mapPackage(data));
+  } catch (err) {
+    res.status(500).json({ message: 'Unable to create package.' });
   }
 };
 
 // @desc Update a package
+// @route PATCH /api/packages/:id
 exports.updatePackage = async (req, res) => {
   try {
-    // 🧱 PREVENT UPDATING DUMMY DATA
-    if (req.params.id && String(req.params.id).startsWith('dummy_')) {
-      return res.status(403).json({ 
-        message: 'Forbidden: Cannot update demo data. Please connect to MongoDB to manage real packages.' 
-      });
-    }
+    const { destination, price, maxPeople, image, duration, description, itinerary, transport, status, emoji, removeImage } = req.body;
+    const updates = { updated_at: new Date().toISOString() };
 
-    const updateData = { ...req.body };
-    const { removeImage } = updateData;
-    delete updateData.removeImage; // Remove the custom flag from the pure data payload
+    if (destination !== undefined) updates.destination = String(destination).trim();
+    if (price !== undefined) updates.price = Number(price) || 0;
+    if (maxPeople !== undefined) updates.max_people = Number(maxPeople) || 1;
+    if (duration !== undefined) updates.duration = String(duration).trim();
+    if (description !== undefined) updates.description = String(description).trim();
+    if (itinerary !== undefined) updates.itinerary = Array.isArray(itinerary) ? itinerary.filter(Boolean) : [];
+    if (transport !== undefined) updates.transport = String(transport).trim();
+    if (status !== undefined) updates.status = String(status).trim();
+    if (emoji !== undefined) updates.emoji = String(emoji).trim();
 
-    // 1. Strictly ignore empty image fields to preserve existing image
-    if (!updateData.image || updateData.image === "") {
-      delete updateData.image;
-    }
-
-    // 2. Build the MongoDB update operation using $set
-    const dbUpdate = { $set: updateData };
-
-    // 3. Explicitly handle 'removeImage = true'
     if (removeImage === true) {
-      dbUpdate.$set.image = ""; // Or $unset, but the model uses default: '' so we set to empty string
+      updates.image = '';
+    } else if (typeof image === 'string' && image.trim() !== '') {
+      updates.image = image.trim();
     }
 
-    const updatedPackage = await Package.findByIdAndUpdate(
-      req.params.id, 
-      dbUpdate, 
-      { new: true, runValidators: true } // Ensures new partial document is returned safely
-    );
-    
-    if (!updatedPackage) return res.status(404).json({ message: 'Package not found' });
-    res.json(updatedPackage);
-  } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+    const { data, error } = await supabaseAdmin
+      .from('packages')
+      .update(updates)
+      .eq('id', req.params.id)
+      .select()
+      .maybeSingle();
+
+    if (error) {
+      return res.status(500).json({ message: 'Unable to update package.' });
+    }
+    if (!data) {
+      return res.status(404).json({ message: 'Package not found.' });
+    }
+
+    res.json(mapPackage(data));
+  } catch (err) {
+    res.status(500).json({ message: 'Unable to update package.' });
   }
 };
 
 // @desc Delete a package
+// @route DELETE /api/packages/:id
 exports.deletePackage = async (req, res) => {
   try {
-    // 🧱 PREVENT DELETING DUMMY DATA
-    if (req.params.id && String(req.params.id).startsWith('dummy_')) {
-      return res.status(403).json({ 
-        message: 'Forbidden: Cannot delete demo data.' 
-      });
+    const { data, error } = await supabaseAdmin
+      .from('packages')
+      .delete()
+      .eq('id', req.params.id)
+      .select('id')
+      .maybeSingle();
+
+    if (error) {
+      return res.status(500).json({ message: 'Unable to delete package.' });
+    }
+    if (!data) {
+      return res.status(404).json({ message: 'Package not found.' });
     }
 
-    const deletedPackage = await Package.findByIdAndDelete(req.params.id);
-    if (!deletedPackage) return res.status(404).json({ message: 'Package not found' });
-    res.json({ message: 'Package deleted successfully' });
-  } catch (error) {
-    res.status(500).json({ message: 'Server error' });
+    res.json({ message: 'Package deleted successfully.' });
+  } catch (err) {
+    res.status(500).json({ message: 'Unable to delete package.' });
   }
 };

@@ -1,5 +1,7 @@
 {
   "version": 2,
+  "buildCommand": "npm run build",
+  "outputDirectory": "landing-page/dist",
   "rewrites": [
     {
       "source": "/api/(.*)",
@@ -7,7 +9,7 @@
     },
     {
       "source": "/((?!api/).*)",
-      "destination": "/landing-page/dist/index.html"
+      "destination": "/index.html"
     }
   ]
 }

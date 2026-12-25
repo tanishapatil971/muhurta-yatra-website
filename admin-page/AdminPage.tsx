@@ -6,6 +6,7 @@ import EnquiriesPage from "./EnquiriesPage";
 import ManagePlaces from "./ManagePlaces";
 import AddPlace from "./AddPlace";
 import AdminLayout from "./AdminLayout";
+import ChangePassword from "./ChangePassword";
 import { useAuth } from "../landing-page/src/context/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { API_ENDPOINTS } from "../landing-page/src/config/api";
@@ -25,7 +26,7 @@ export interface TravelPackage {
   transport?: string;
 }
 
-export type AdminTab = "manage-packages" | "add-package" | "enquiries" | "manage-places" | "add-place";
+export type AdminTab = "manage-packages" | "add-package" | "enquiries" | "manage-places" | "add-place" | "change-password";
 
 export default function AdminPage() {
   const { user, logout } = useAuth();
@@ -33,10 +34,9 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (!user || user.role !== "admin") {
-      logout();
       navigate("/login", { replace: true });
     }
-  }, [user, logout, navigate]);
+  }, [user, navigate]);
   
   const [activeTab, setActiveTab] = useState<AdminTab>("manage-packages");
   const [isEditing, setIsEditing] = useState(false);
@@ -52,6 +52,7 @@ export default function AdminPage() {
     "enquiries": "Enquiry Dashboard",
     "manage-places": "Explore Database",
     "add-place": isPlaceEditing ? "Edit Destination" : "Add New Destination",
+    "change-password": "Change Password",
   };
 
   // Central Package State - typed strictly
@@ -115,9 +116,9 @@ export default function AdminPage() {
     setActiveTab("manage-places");
   };
 
-  const handleLogout = () => {
-    logout();
-    navigate("/login");
+  const handleLogout = async () => {
+    await logout();
+    navigate("/login", { replace: true });
   };
 
   if (!user || user.role !== "admin") {
@@ -176,6 +177,10 @@ export default function AdminPage() {
           editData={placeEditData}
           onDone={handlePlaceDone}
         />
+      )}
+
+      {activeTab === "change-password" && (
+        <ChangePassword />
       )}
     </AdminLayout>
   );

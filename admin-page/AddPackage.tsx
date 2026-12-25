@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { API_ENDPOINTS } from "../landing-page/src/config/api";
 import { TravelPackage } from "./AdminPage";
+import { compressImageForUpload } from "../landing-page/src/utils/imageCompression";
 
 interface AddPackageProps {
   isEditing?: boolean;
@@ -70,12 +71,15 @@ export default function AddPackage({
     setError("");
 
     try {
+      const compressedFile = await compressImageForUpload(file);
       const uploadForm = new FormData();
-      uploadForm.append("image", file);
+      uploadForm.append("image", compressedFile);
+      if (formData.image) {
+        uploadForm.append("oldImageUrl", formData.image);
+      }
 
-      // Determine upload endpoint
-      const uploadUrl = API_ENDPOINTS.upload; 
-      
+      const uploadUrl = API_ENDPOINTS.upload;
+
       const res = await fetch(uploadUrl, {
         method: "POST",
         headers: {
@@ -86,15 +90,14 @@ export default function AddPackage({
 
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.message || "Upload failed. Please check Cloudinary configuration.");
+        throw new Error(errData.message || "Upload failed.");
       }
-      
+
       const data = await res.json();
       setFormData(prev => ({ ...prev, image: data.imageUrl }));
       setRemoveImage(false);
     } catch (err: any) {
-      console.error(err);
-      setError(err.message || "Failed to upload image. Server may be unreachable.");
+      setError(err.message || "Failed to upload image.");
       window.scrollTo({ top: 0, behavior: "smooth" });
     } finally {
       setUploading(false);
@@ -288,7 +291,18 @@ export default function AddPackage({
                   <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
                     <button 
                       type="button"
-                      onClick={() => {
+                      onClick={async () => {
+                        const urlToDelete = formData.image || editData?.image;
+                        if (urlToDelete) {
+                          await fetch(API_ENDPOINTS.upload, {
+                            method: "DELETE",
+                            headers: {
+                              "Content-Type": "application/json",
+                              Authorization: `Bearer ${localStorage.getItem("auth_token") || ""}`
+                            },
+                            body: JSON.stringify({ imageUrl: urlToDelete })
+                          }).catch(() => {});
+                        }
                         setRemoveImage(true);
                         setFormData(prev => ({ ...prev, image: "" }));
                       }}
@@ -303,7 +317,7 @@ export default function AddPackage({
               <div className="flex flex-col space-y-2">
                 <input
                   type="file"
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/webp"
                   onChange={handleFileUpload}
                   disabled={uploading}
                   className="w-full px-4 py-3 bg-[#F5F0E8] border-[1.5px] border-[#EDE6D6] rounded-xl outline-none focus:border-[#C75B2A] transition-all file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-[#C75B2A] file:text-white hover:file:bg-[#B54E22] cursor-pointer"
@@ -311,7 +325,7 @@ export default function AddPackage({
                 
                 {uploading && (
                   <p className="text-xs text-[#C75B2A] font-bold animate-pulse mt-1 tracking-wider">
-                    ☁️ Uploading securely to Cloudinary...
+                    ☁️ Compressing & uploading to Supabase Storage...
                   </p>
                 )}
 

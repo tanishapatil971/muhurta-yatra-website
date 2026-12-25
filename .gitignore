@@ -3,12 +3,26 @@ node_modules/
 .pnp
 .pnp.js
 
+# Python
+__pycache__/
+*.py[cod]
+
 # Testing
 coverage/
 
 # Production
 dist/
 build/
+
+# Logs and temporary outputs
+*.log
+build_err.txt
+dev-output.txt
+status.txt
+diff.txt
+tsc-errors.txt
+tsc_errors.txt
+ts_errors*.txt
 
 # Misc
 .DS_Store

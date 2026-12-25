@@ -11,9 +11,6 @@ export const API_ENDPOINTS = {
   places: `${API_BASE_URL}/api/places`,
   upload: `${API_BASE_URL}/api/upload`,
   health: `${API_BASE_URL}/api/health`,
-  auth: {
-    login: `${API_BASE_URL}/api/auth/login`,
-  },
 };
 
 export default API_BASE_URL;
