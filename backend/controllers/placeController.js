@@ -1,16 +1,23 @@
 const { supabaseAdmin } = require('../config/supabase');
+const {
+  MAX_PHOTOS,
+  normalizePhotoList,
+  cleanupUnusedPhotos,
+} = require('../utils/storageHelper');
 
 const VALID_CATEGORIES = ['forts', 'hills', 'beaches', 'pilgrim'];
 
 function mapPlace(row) {
   if (!row) return null;
+  const images = normalizePhotoList(row.images, row.img);
   return {
     _id: row.id,
     id: row.id,
     idKey: row.id_key,
     categoryKey: row.category_key,
     name: row.name,
-    img: row.img || '',
+    img: images[0] || '',
+    images,
     desc: row.desc || '',
     highlights: Array.isArray(row.highlights) ? row.highlights : [],
     bestTime: row.best_time || '',
@@ -82,6 +89,7 @@ exports.createPlace = async (req, res) => {
       categoryKey,
       name,
       img,
+      images,
       desc,
       highlights,
       bestTime,
@@ -98,11 +106,17 @@ exports.createPlace = async (req, res) => {
       return res.status(400).json({ message: 'Please provide a valid name, URL key, and category.' });
     }
 
+    const photoList = normalizePhotoList(images, img);
+    if (photoList.length > MAX_PHOTOS) {
+      return res.status(400).json({ message: `Maximum ${MAX_PHOTOS} photos allowed.` });
+    }
+
     const payload = {
       id_key: String(idKey).trim(),
       category_key: categoryKey,
       name: String(name).trim(),
-      img: typeof img === 'string' ? img.trim() : '',
+      img: photoList[0] || '',
+      images: photoList,
       desc: typeof desc === 'string' ? desc.trim() : '',
       highlights: Array.isArray(highlights) ? highlights.filter(Boolean) : [],
       best_time: typeof bestTime === 'string' ? bestTime.trim() : '',
@@ -138,11 +152,25 @@ exports.createPlace = async (req, res) => {
 // @route PATCH /api/places/:id
 exports.updatePlace = async (req, res) => {
   try {
+    const { data: existing, error: fetchError } = await supabaseAdmin
+      .from('places')
+      .select('*')
+      .eq('id', req.params.id)
+      .maybeSingle();
+
+    if (fetchError) {
+      return res.status(500).json({ message: 'Unable to update destination.' });
+    }
+    if (!existing) {
+      return res.status(404).json({ message: 'Destination not found.' });
+    }
+
     const {
       idKey,
       categoryKey,
       name,
       img,
+      images,
       desc,
       highlights,
       bestTime,
@@ -177,10 +205,24 @@ exports.updatePlace = async (req, res) => {
     if (departureInfo !== undefined) updates.departure_info = String(departureInfo).trim();
     if (travelDetails !== undefined) updates.travel_details = String(travelDetails).trim();
 
-    if (removeImage === true) {
+    const oldPhotos = normalizePhotoList(existing.images, existing.img);
+    let nextPhotos = oldPhotos;
+
+    if (Array.isArray(images)) {
+      nextPhotos = normalizePhotoList(images, '');
+      if (nextPhotos.length > MAX_PHOTOS) {
+        return res.status(400).json({ message: `Maximum ${MAX_PHOTOS} photos allowed.` });
+      }
+      updates.images = nextPhotos;
+      updates.img = nextPhotos[0] || '';
+    } else if (removeImage === true) {
+      nextPhotos = [];
+      updates.images = [];
       updates.img = '';
     } else if (typeof img === 'string' && img.trim() !== '') {
-      updates.img = img.trim();
+      nextPhotos = normalizePhotoList([img.trim()], '');
+      updates.images = nextPhotos;
+      updates.img = nextPhotos[0] || '';
     }
 
     const { data, error } = await supabaseAdmin
@@ -188,7 +230,7 @@ exports.updatePlace = async (req, res) => {
       .update(updates)
       .eq('id', req.params.id)
       .select()
-      .maybeSingle();
+      .single();
 
     if (error) {
       if (error.code === '23505') {
@@ -196,9 +238,9 @@ exports.updatePlace = async (req, res) => {
       }
       return res.status(500).json({ message: 'Unable to update destination.' });
     }
-    if (!data) {
-      return res.status(404).json({ message: 'Destination not found.' });
-    }
+
+    const removedUrls = oldPhotos.filter((url) => !nextPhotos.includes(url));
+    await cleanupUnusedPhotos(removedUrls);
 
     res.json(mapPlace(data));
   } catch (err) {
@@ -214,7 +256,7 @@ exports.deletePlace = async (req, res) => {
       .from('places')
       .delete()
       .eq('id', req.params.id)
-      .select('id')
+      .select('*')
       .maybeSingle();
 
     if (error) {
@@ -223,6 +265,9 @@ exports.deletePlace = async (req, res) => {
     if (!data) {
       return res.status(404).json({ message: 'Destination not found.' });
     }
+
+    const oldPhotos = normalizePhotoList(data.images, data.img);
+    await cleanupUnusedPhotos(oldPhotos);
 
     res.json({ message: 'Destination deleted successfully.' });
   } catch (err) {

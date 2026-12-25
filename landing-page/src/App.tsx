@@ -19,6 +19,7 @@ import FAQs from "./pages/FAQs";
 import Login from "./pages/Login";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
+import TourDetail from "./pages/TourDetail";
 import NotFound from "./pages/NotFound";
 import AdminPage from "../../admin-page/AdminPage";
 
@@ -101,6 +102,7 @@ function AppContent() {
         <Route path="/plan" element={<Plan />} />
         <Route path="/places" element={<Places />} />
         <Route path="/places/:category" element={<PlaceCategory />} />
+        <Route path="/tours/:slug" element={<TourDetail />} />
         <Route path="/faqs" element={<FAQs />} />
         <Route path="/login" element={<Login />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />

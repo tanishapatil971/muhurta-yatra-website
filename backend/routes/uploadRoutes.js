@@ -62,12 +62,6 @@ router.post('/', authMiddleware, adminMiddleware, (req, res) => {
         return res.status(500).json({ message: 'Failed to upload photo to storage.' });
       }
 
-      // If replacing an existing photo in our bucket, remove the old file
-      const oldPath = extractBucketPath(req.body?.oldImageUrl);
-      if (oldPath) {
-        await supabaseAdmin.storage.from(STORAGE_BUCKET).remove([oldPath]);
-      }
-
       const { data: publicData } = supabaseAdmin.storage
         .from(STORAGE_BUCKET)
         .getPublicUrl(fileName);

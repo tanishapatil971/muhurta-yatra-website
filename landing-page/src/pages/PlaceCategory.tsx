@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { ChevronRight, Download, MapPin, Calendar, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ScrollReveal from "@/components/ScrollReveal";
+import ImageGallery from "@/components/ImageGallery";
 import { CONTACT } from "@/config/contact";
 import { API_ENDPOINTS } from "@/config/api";
 import jsPDF from "jspdf";
@@ -14,6 +15,7 @@ interface PlaceInfo {
   categoryKey: string;
   name: string;
   img: string;
+  images?: string[];
   desc: string;
   highlights: string[];
   bestTime: string;
@@ -462,18 +464,13 @@ export default function PlaceCategory() {
           {!loading && place && (
             <div className="flex-1 min-w-0">
               <ScrollReveal key={selected}>
-                {/* Hero image */}
-                <div className="rounded-2xl overflow-hidden aspect-[16/9] mb-8">
-                  <img 
-                    src={place.img} 
-                    alt={place.name} 
-                    className="w-full h-full object-cover" 
-                    loading="lazy"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?q=80&w=1200&auto=format&fit=crop";
-                    }}
-                  />
-                </div>
+                {/* Hero image gallery */}
+                <ImageGallery
+                  images={[...(place.images || []), place.img].filter(Boolean)}
+                  alt={place.name}
+                  aspectClassName="aspect-[16/9] rounded-2xl"
+                  className="mb-8"
+                />
 
                 <h1 className="font-heading text-3xl md:text-4xl font-bold text-foreground mb-4">{place.name}</h1>
 
