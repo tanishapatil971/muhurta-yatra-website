@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { API_ENDPOINTS } from "../landing-page/src/config/api";
+import { compressImageForUpload } from "../landing-page/src/utils/imageCompression";
 
 type Place = {
   _id: string;
@@ -88,11 +89,15 @@ export default function AddPlace({
     setError("");
 
     try {
+      const compressedFile = await compressImageForUpload(file);
       const uploadForm = new FormData();
-      uploadForm.append("image", file);
+      uploadForm.append("image", compressedFile);
+      if (formData.img) {
+        uploadForm.append("oldImageUrl", formData.img);
+      }
 
-      const uploadUrl = API_ENDPOINTS.upload; 
-      
+      const uploadUrl = API_ENDPOINTS.upload;
+
       const res = await fetch(uploadUrl, {
         method: "POST",
         headers: {
@@ -103,14 +108,13 @@ export default function AddPlace({
 
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.message || "Upload failed. Please check Cloudinary configuration.");
+        throw new Error(errData.message || "Upload failed.");
       }
-      
+
       const data = await res.json();
       setFormData(prev => ({ ...prev, img: data.imageUrl }));
       setRemoveImage(false);
     } catch (err: any) {
-      console.error(err);
       setError(err.message || "Failed to upload image.");
       window.scrollTo({ top: 0, behavior: "smooth" });
     } finally {
@@ -221,7 +225,18 @@ export default function AddPlace({
                 <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
                   <button 
                     type="button"
-                    onClick={() => {
+                    onClick={async () => {
+                      const urlToDelete = formData.img || editData?.img;
+                      if (urlToDelete) {
+                        await fetch(API_ENDPOINTS.upload, {
+                          method: "DELETE",
+                          headers: {
+                            "Content-Type": "application/json",
+                            Authorization: `Bearer ${localStorage.getItem("auth_token") || ""}`
+                          },
+                          body: JSON.stringify({ imageUrl: urlToDelete })
+                        }).catch(() => {});
+                      }
                       setRemoveImage(true);
                       setFormData(prev => ({ ...prev, img: "" }));
                     }}
@@ -236,7 +251,7 @@ export default function AddPlace({
             <div className="flex flex-col space-y-2 mt-2">
               <input
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp"
                 onChange={handleFileUpload}
                 disabled={uploading}
                 className="w-full px-4 py-3 bg-slate-50 border rounded-xl outline-none focus:ring-4 focus:ring-primary/10 transition-all font-medium file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-primary file:text-white hover:file:bg-primary/90 cursor-pointer"
@@ -244,7 +259,7 @@ export default function AddPlace({
               
               {uploading && (
                 <p className="text-xs text-primary font-bold animate-pulse mt-1 tracking-wider">
-                  ☁️ Uploading safely to Cloudinary...
+                  ☁️ Compressing & uploading to Supabase Storage...
                 </p>
               )}
 

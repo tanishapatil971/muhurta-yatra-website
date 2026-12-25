@@ -1,4 +1,4 @@
-import { Package, Plus, MessageSquare, Map } from "lucide-react";
+import { Package, Plus, MessageSquare, Map, KeyRound } from "lucide-react";
 
 interface AdminSidebarProps {
   activeTab: string;
@@ -19,6 +19,7 @@ export default function AdminSidebar({
     { id: "add-package", label: "Add Package", icon: Plus },
     { id: "add-place", label: "Add Destination", icon: Plus },
     { id: "enquiries", label: "Enquiries", icon: MessageSquare },
+    { id: "change-password", label: "Change Password", icon: KeyRound },
   ];
 
   return (
